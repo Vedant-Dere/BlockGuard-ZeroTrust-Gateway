@@ -1,0 +1,6 @@
+AWS_Root_Access_Keys.csv
+*.csv
+.env
+__pycache__/
+*.pyc
+.DS_Store

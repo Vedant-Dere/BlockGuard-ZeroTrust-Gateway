@@ -1,0 +1,17 @@
+BLOCKGUARD ENTERPRISE - IT INFRASTRUCTURE
+
+Document: Server_Architecture_Diagram.txt
+Classification: IT Internal Only
+
+CURRENT DEPLOYMENT ARCHITECTURE:
+
+Frontend: Nginx Reverse Proxy (IP: 192.168.1.10)
+
+Backend: Python Flask Middleware (IP: 192.168.1.11)
+
+Blockchain: Ganache local node RPC port 7545
+
+Storage: AWS S3 Bucket (ap-south-1)
+
+NOTES:
+Ensure VPC peering is strictly maintained between the backend middleware and the internal corporate network. Do not expose port 5000 directly to the internet.

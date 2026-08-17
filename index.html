@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlockGuard | Enterprise Access Gateway</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        .card { border-radius: 12px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .terminal-log { background-color: #1a202c; color: #a6e22e; font-family: "Courier New", monospace; border-radius: 8px; padding: 15px; height: 350px; overflow-y: auto; font-size: 0.85rem; }
+        .log-success { color: #86efac; }
+        .log-denied { color: #fca5a5; }
+        .log-system { color: #93c5fd; }
+        .log-warning { color: #fde047; }
+        .list-group-item { border-color: #f1f5f9; padding: 15px 20px; }
+        .btn-request { background-color: #1e293b; color: white; font-weight: 500; font-size: 0.85rem; }
+        .btn-request:hover { background-color: #0f172a; color: white; }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN INTERFACE -->
+<div id="login-view" class="container" style="margin-top: 15vh; max-width: 450px;">
+    <div class="card p-5 text-center shadow">
+        <div class="mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <h3 class="fw-bold mt-3 mb-1">BlockGuard</h3>
+            <p class="text-muted small">Enterprise Access Gateway</p>
+        </div>
+        <div class="mb-3 text-start">
+            <input type="text" id="empId" class="form-control bg-light" placeholder="EMP-000">
+        </div>
+        <div class="mb-4 text-start">
+            <input type="password" id="password" class="form-control bg-light" placeholder="••••••••">
+        </div>
+        <button class="btn btn-primary w-100 fw-bold" onclick="handleLogin()">Secure Login</button>
+        <div id="login-error" class="text-danger mt-3 small fw-medium"></div>
+    </div>
+</div>
+
+<!-- DASHBOARD INTERFACE -->
+<div id="dashboard-view" class="container mt-5" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">Welcome, <span id="user-name" class="text-primary fw-bold"></span></h2>
+            <p class="text-muted mb-0">Department: <strong id="user-dept" class="text-dark"></strong> | Role: <strong id="user-role" class="text-dark"></strong></p>
+        </div>
+        <div>
+            <button class="btn btn-outline-primary px-3 me-2" onclick="syncIdentity()">Sync Ledger</button>
+            <button class="btn btn-outline-danger px-4" onclick="location.reload()">Logout</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- LEFT COLUMN: Vault & Admin Console -->
+        <div class="col-md-6">
+            
+            <!-- FEATURE 4: UI OBFUSCATION (Departmental Filtering) -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold mb-4">Secure Document Vault</h6>
+                    <ul id="vault-files-list" class="list-group list-group-flush border-top">
+                        <!-- Filtered dynamically by JS -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Blockchain IAM Console -->
+            <div id="admin-panel" class="card mb-4 bg-dark text-white shadow-lg" style="display:none;">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold mb-4 text-light">Blockchain IAM Console</h6>
+                    
+                    <label class="form-label small text-secondary fw-bold mb-1">Target Employee ID</label>
+                    <input type="text" id="targetId" class="form-control mb-3 border-secondary bg-light" placeholder="e.g. EMP-101">
+                    
+                    <div class="row mb-4">
+                        <div class="col-6">
+                            <label class="form-label small text-secondary fw-bold mb-1">Department</label>
+                            <select id="attrDept" class="form-select border-secondary bg-light">
+                                <option value="Finance">Finance</option>
+                                <option value="IT">IT</option>
+                                <option value="HR">HR</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-secondary fw-bold mb-1">Assign Role Level</label>
+                            <select id="attrClearance" class="form-select border-secondary bg-light">
+                                <option value="0">Level 0: Revoked</option>
+                                <option value="1">Level 1: Standard (Viewer)</option>
+                                <option value="2">Level 2: Manager</option>
+                                <option value="3">Level 3: System Root</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary w-100 fw-bold" onclick="assignAttributes()">Sign Permission to Ledger</button>
+                    
+                    <hr class="border-secondary my-4">
+                    
+                    <!-- Break-Glass Takeover Simulation -->
+                    <p class="small text-danger fw-bold mb-2">Insider Threat Simulator</p>
+                    <p class="small text-secondary mb-3">Simulate a hostile takeover by revoking the Root account's blockchain clearance.</p>
+                    <button class="btn btn-danger w-100 fw-bold" onclick="simulateTakeover()">Revoke EMP-000 Clearance</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: Immutable Audit Trail -->
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h6 class="fw-bold m-0">Live Audit Trail (Immutable)</h6>
+                        <button class="btn btn-outline-secondary btn-sm fw-bold" onclick="exportLogsCSV()">
+                            Export CSV
+                        </button>
+                    </div>
+                    <div id="terminal-log" class="terminal-log">
+                        <span class="log-system">Initializing Blockchain Stream...</span><br>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentUser = null;
+    let globalLogs = [];
+
+    // Master File Policy List (Matching app.py)
+    const systemFiles = [
+        { name: "Employee_Salaries_INR.csv", dept: "Finance", clearance: 2 },
+        { name: "Q4_Financial_Report_INR.pdf", dept: "Finance", clearance: 1 },
+        { name: "AWS_Root_Access_Keys.csv", dept: "IT", clearance: 2 },
+        { name: "Server_Architecture_Diagram.txt", dept: "IT", clearance: 1 },
+        { name: "Upcoming_Terminations_List.csv", dept: "HR", clearance: 2 },
+        { name: "New_Hire_Onboarding_Guide.txt", dept: "HR", clearance: 1 }
+    ];
+
+    function getRoleName(clearance) {
+        if (clearance == 0) return "Revoked (L0)";
+        if (clearance == 1) return "Standard (L1)";
+        if (clearance == 2) return "Manager (L2)";
+        if (clearance >= 3) return "System Root (L3)";
+        return "Unknown";
+    }
+
+    async function handleLogin() {
+        const empId = document.getElementById('empId').value;
+        const password = document.getElementById('password').value;
+        try {
+            const res = await fetch('http://127.0.0.1:5000/login', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ empId, password })
+            }).then(r => r.json());
+
+            if (res.status === "success") {
+                currentUser = { 
+                    empId, 
+                    name: res.user.name, 
+                    dept: res.department, 
+                    clearance: parseInt(res.clearance) 
+                };
+                
+                document.getElementById('login-view').style.display = 'none';
+                document.getElementById('dashboard-view').style.display = 'block';
+                
+                updateUIState();
+                
+                fetchLogs();
+                setInterval(fetchLogs, 4000); 
+            } else {
+                document.getElementById('login-error').innerText = "Invalid Identity Credentials";
+            }
+        } catch (e) { document.getElementById('login-error').innerText = "Backend Offline"; }
+    }
+
+    async function syncIdentity() {
+        try {
+            const res = await fetch('http://127.0.0.1:5000/sync-identity', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ empId: currentUser.empId })
+            }).then(r => r.json());
+            if(res.status === "success") {
+                currentUser.dept = res.department;
+                currentUser.clearance = parseInt(res.clearance);
+                updateUIState();
+                alert("Identity Synced with Immutable Ledger.");
+            }
+        } catch (e) { alert("Sync failed."); }
+    }
+
+    function updateUIState() {
+        document.getElementById('user-name').innerText = currentUser.name;
+        document.getElementById('user-dept').innerText = currentUser.dept || "None";
+        document.getElementById('user-role').innerText = getRoleName(currentUser.clearance);
+        
+        // Show/Hide Admin Panel
+        if (currentUser.empId === "EMP-000" || currentUser.clearance >= 2) {
+            document.getElementById('admin-panel').style.display = 'block';
+        } else {
+            document.getElementById('admin-panel').style.display = 'none';
+        }
+        
+        renderFiles();
+    }
+
+    function renderFiles() {
+        const list = document.getElementById('vault-files-list');
+        
+        let filteredFiles = [];
+        
+        // FEATURE 4: UI Obfuscation Logic
+        if (currentUser.empId === "EMP-000") {
+            // Root sees everything (Break-Glass Override)
+            filteredFiles = systemFiles;
+        } else if (currentUser.clearance === 0) {
+            // Revoked users see zero files
+            filteredFiles = [];
+        } else {
+            // Filter by Department AND Clearance Level
+            filteredFiles = systemFiles.filter(file => 
+                file.dept === currentUser.dept && currentUser.clearance >= file.clearance
+            );
+        }
+
+        if (filteredFiles.length === 0) {
+            list.innerHTML = `
+                <li class="list-group-item text-center py-5">
+                    <p class="text-muted mb-0">No documents authorized for your department/level.</p>
+                    <small class="text-danger fw-bold">Access is strictly restricted by the Blockchain Ledger.</small>
+                </li>`;
+            return;
+        }
+
+        list.innerHTML = filteredFiles.map(f => `
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <div>
+                    <span class="text-dark fw-medium">${f.name}</span><br>
+                    <small class="text-muted">Requires: ${f.dept} L${f.clearance}</small>
+                </div>
+                <button class="btn btn-request" onclick="downloadFile('${f.name}')">Request Access</button>
+            </li>
+        `).join('');
+    }
+
+    async function downloadFile(fileName) {
+        try {
+            const res = await fetch('http://127.0.0.1:5000/request-file', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ empId: currentUser.empId, fileName })
+            }).then(r => r.json());
+            
+            if(res.status === "success") {
+                if(res.url !== "#") window.open(res.url, '_blank');
+                else alert("Access Authorized by Ledger. (AWS Fetch Bypassed for Demo)");
+            } else {
+                alert(`ACCESS DENIED: ${res.message}`);
+            }
+            fetchLogs();
+        } catch (e) { alert("Error connecting to Ledger."); }
+    }
+
+    async function assignAttributes() {
+        const targetId = document.getElementById('targetId').value;
+        const department = document.getElementById('attrDept').value;
+        const clearance = document.getElementById('attrClearance').value;
+        if (!targetId) return;
+
+        try {
+            const res = await fetch('http://127.0.0.1:5000/grant-access', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ requesterId: currentUser.empId, targetId, department, clearance })
+            }).then(r => r.json());
+            
+            if(res.status === "success") alert(`Ledger Updated: ${targetId} policy assigned.`);
+            else alert(`Error: ${res.message}`);
+            fetchLogs();
+        } catch (e) { alert("Update failed."); }
+    }
+
+    async function simulateTakeover() {
+        if(!confirm("Execute Hostile Takeover? This revokes EMP-000 access on the blockchain.")) return;
+        try {
+            await fetch('http://127.0.0.1:5000/hostile-takeover', { 
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ requesterId: currentUser.empId }) 
+            });
+            alert("ALERT: EMP-000 status set to REVOKED on blockchain. Click 'Sync Ledger' to see UI change.");
+            fetchLogs();
+        } catch (e) {}
+    }
+
+    async function fetchLogs() {
+        try {
+            const res = await fetch('http://127.0.0.1:5000/audit-logs').then(r => r.json());
+            if (res.status === "success") {
+                globalLogs = res.logs;
+                const terminal = document.getElementById('terminal-log');
+                
+                terminal.innerHTML = globalLogs.map(l => {
+                    const time = new Date(l.timestamp * 1000).toLocaleTimeString([], {hour: 'numeric', minute:'2-digit', second:'2-digit'});
+                    let colorClass = "log-success";
+                    if (l.status.includes("DENIED")) colorClass = "log-denied";
+                    if (l.status.includes("BREAK-GLASS") || l.status.includes("MALICIOUS")) colorClass = "log-warning";
+                    if (l.status.includes("LEDGER")) colorClass = "log-system";
+
+                    return `[${time}] <span class="text-white-50">${l.empId}:</span> ${l.action} -> <span class="${colorClass}">${l.status}</span><br>`;
+                }).join('');
+            }
+        } catch (e) {}
+    }
+
+    function exportLogsCSV() {
+        if (globalLogs.length === 0) return;
+        let csv = "Date & Time,Employee ID,Action Taken,Status\n";
+        globalLogs.forEach(l => { 
+            const timeStr = new Date(l.timestamp*1000).toLocaleString().replace(',', '');
+            csv += `"${timeStr}","${l.empId}","${l.action}","${l.status}"\n`; 
+        });
+        const a = document.createElement("a");
+        a.href = encodeURI("data:text/csv;charset=utf-8," + csv);
+        a.download = `BlockGuard_Audit_Report_${Date.now()}.csv`;
+        a.click();
+    }
+</script>
+</body>
+</html>

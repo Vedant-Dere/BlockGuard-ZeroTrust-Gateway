@@ -1,0 +1,17 @@
+BLOCKGUARD ENTERPRISE - HUMAN RESOURCES
+
+Document: New_Hire_Onboarding_Guide.txt
+Classification: General HR
+
+WELCOME TO THE TEAM!
+Please complete the following checklist within your first 48 hours:
+
+Obtain your corporate ID badge from security on Floor 2.
+
+Sign into the BlockGuard Enterprise Access Gateway.
+
+Your initial access level will be "Revoked (Level 0)".
+
+Please submit a ticket to the IT System Root (EMP-000) to assign your specific Department and Clearance Level on the blockchain.
+
+If you have any questions, contact HR Support at hr@blockguard-enterprise.local.
