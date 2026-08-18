@@ -51,6 +51,14 @@ For extensive details, refer to the included `BlockGuard_Whitebook.md`.
 
 ---
 
+## 🛡️ Enterprise Audit & Compliance
+To meet **SOC 2** and enterprise Governance, Risk, and Compliance (GRC) standards, BlockGuard includes advanced AWS configuration blueprints:
+
+*   **[IAM Zero-Trust Policy](./compliance/IAM_ZeroTrust_Policy.json):** A highly restrictive JSON policy enforcing environmental ABAC (IP whitelisting, MFA enforcement, and KMS encryption) to secure the underlying S3 vault.
+*   **[CloudTrail SOC 2 Setup SOP](./compliance/CloudTrail_SOC2_Setup.md):** A detailed standard operating procedure for configuring immutable, cryptographically validated audit logging.
+
+---
+
 ## 🚀 Setup & Local Deployment
 
 ### 1. Prerequisites
